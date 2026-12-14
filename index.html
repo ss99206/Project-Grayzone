@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Project Grayzone 角色關係網</title>
+  <style>
+    :root {
+      --bg-color: #f4f5f7;
+      --card-bg: #ffffff;
+      --text-main: #1f2328;
+      --text-sub: #656d76;
+      --border-color: #d0d7de;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 540px;
+      background: var(--card-bg);
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      font-size: 13px;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #eaeef2;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 500;
+    }
+
+    .legend-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1px solid rgba(0, 0, 0, 0.25);
+    }
+
+    .direction-guide {
+      width: 100%;
+      display: flex;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .graph-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #fafbfc;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #eaeef2;
+    }
+
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+
+    .node-group {
+      cursor: pointer;
+      transition: opacity 0.25s ease;
+    }
+
+    .node-label {
+      font-size: 11px;
+      font-weight: 600;
+      fill: #24292f;
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+
+    .node-label.center-label {
+      font-size: 14px;
+      font-weight: 700;
+      fill: #000000;
+    }
+
+    .node-label.dimmed {
+      fill: #b0b8c1;
+    }
+
+    .detail-panel {
+      background: #f8f9fa;
+      border-radius: 12px;
+      padding: 14px;
+      border: 1px solid #eaeef2;
+    }
+
+    .detail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .detail-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .faction-badge {
+      font-size: 12px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+      border: 1px solid rgba(0, 0, 0, 0.18);
+    }
+
+    .rel-count {
+      font-size: 13px;
+      color: var(--text-sub);
+      font-weight: 500;
+    }
+
+    .detail-intro {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+
+    .rel-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .rel-card {
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 9px 11px;
+      border: 1px solid #e1e4e8;
+      font-size: 13px;
+    }
+
+    .rel-card-top {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .rel-type-tag {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #eef1f5;
+      color: #24292f;
+      font-weight: 600;
+    }
+
+    .rel-chapter {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-left: auto;
+    }
+
+    .rel-quote {
+      color: #424a53;
+      font-size: 12.5px;
+      line-height: 1.4;
+    }
+
+    .empty-hint {
+      text-align: center;
+      color: var(--text-sub);
+      font-size: 13px;
+      padding: 12px 0;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: #f6f8fa;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    input[type="text"]:focus,
+    select:focus {
+      border-color: #0969da;
+      background: #ffffff;
+    }
+
+    .search-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .search-pill {
+      background: #0969da;
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 5px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .search-pill:active {
+      opacity: 0.85;
+    }
+
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.88);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-sub);
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="legend-bar" id="legendBar">
+      <div class="direction-guide">
+        <span>→ 單向</span>
+        <span>⇄ 雙向</span>
+      </div>
+    </div>
+
+    <div class="graph-wrapper" id="graphWrapper">
+      <div class="loading-overlay" id="loadingOverlay">正在同步最新角色資料...</div>
+      <svg id="networkSvg" viewBox="0 0 400 400"></svg>
+    </div>
+
+    <div class="detail-panel" id="detailPanel">
+      <div class="empty-hint">點擊圓環上的任一角色，可移至正中央查看關係網；再點另一位角色可檢視兩人專屬關係。</div>
+    </div>
+
+    <div class="controls">
+      <div class="control-group">
+        <label class="control-label" for="searchInput">角色搜尋</label>
+        <input type="text" id="searchInput" placeholder="搜尋姓名..." autocomplete="off" />
+        <div class="search-pills" id="searchPills"></div>
+      </div>
+
+      <div class="control-group">
+        <label class="control-label" for="factionSelect">陣營篩選</label>
+        <select id="factionSelect">
+          <option value="ALL">全部陣營</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CHARACTERS_CSV_URL =
+      "https://docs.google.com/spreadsheets/d/e/2PACX-1vRiXsQFj7aavH-LRIn0XmVVFXztLCFJGhFJ6z7P6PGKkiIjHQ5lwgdKv0xdGGLgPykzprXE7f9ZIqfA/pub?gid=0&single=true&output=csv";
+    const RELATIONS_CSV_URL =
+      "https://docs.google.com/spreadsheets/d/e/2PACX-1vRiXsQFj7aavH-LRIn0XmVVFXztLCFJGhFJ6z7P6PGKkiIjHQ5lwgdKv0xdGGLgPykzprXE7f9ZIqfA/pub?gid=1198956593&single=true&output=csv";
+
+    const FACTIONS = [
+      { name: "政府", color: "#ffffff", textColor: "#1f2328", stroke: "#8c959f" },
+      { name: "警察", color: "#1b365d", textColor: "#ffffff", stroke: "#1b365d" },
+      { name: "黑手黨", color: "#1c1e21", textColor: "#ffffff", stroke: "#1c1e21" },
+      { name: "民間", color: "#7c4d2b", textColor: "#ffffff", stroke: "#7c4d2b" },
+      { name: "其他", color: "#9ca3af", textColor: "#ffffff", stroke: "#8c959f" },
+      { name: "生物", color: "#c59b27", textColor: "#ffffff", stroke: "#a8821c" }
+    ];
+
+    let allCharacters = [];
+    let allRelations = [];
+    let selectedFaction = "ALL";
+    let centerCharName = null;
+    let targetCharName = null;
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let field = "";
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ",") {
+            row.push(field);
+            field = "";
+          } else if (ch === "\r" && next === "\n") {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = "";
+            i++;
+          } else if (ch === "\n" || ch === "\r") {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = "";
+          } else {
+            field += ch;
+          }
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+      }
+      if (rows.length === 0) return [];
+      const headers = rows[0].map((h) => h.trim());
+      return rows.slice(1).map((r) => {
+        const obj = {};
+        headers.forEach((h, idx) => {
+          obj[h] = (r[idx] || "").trim();
+        });
+        return obj;
+      });
+    }
+
+    function normalizeFaction(raw) {
+      if (!raw) return "其他";
+      const trimmed = raw.trim();
+      if (trimmed.includes("政府")) return "政府";
+      const found = FACTIONS.find((f) => f.name === trimmed);
+      return found ? found.name : "其他";
+    }
+
+    function getFactionStyle(factionName) {
+      return FACTIONS.find((f) => f.name === factionName) || FACTIONS[4];
+    }
+
+    function isValidAvatar(url) {
+      if (!url) return false;
+      const clean = url.trim();
+      if (!clean || clean.endsWith("/.jpg") || clean.endsWith("/.png") || clean.endsWith("/")) {
+        return false;
+      }
+      return true;
+    }
+
+    async function initData() {
+      try {
+        const [charText, relText] = await Promise.all([
+          fetch(CHARACTERS_CSV_URL).then((r) => r.text()),
+          fetch(RELATIONS_CSV_URL).then((r) => r.text())
+        ]);
+
+        const parsedChars = parseCSV(charText);
+        const parsedRels = parseCSV(relText);
+
+        allCharacters = parsedChars
+          .filter((row) => row.name && row.name.trim() !== "")
+          .map((row) => ({
+            name: row.name.trim(),
+            faction: normalizeFaction(row.faction),
+            intro: (row.intro || "").trim(),
+            avatar: isValidAvatar(row.avatar) ? encodeURI(row.avatar.trim()) : ""
+          }));
+
+        const validNames = new Set(allCharacters.map((c) => c.name));
+        allRelations = parsedRels
+          .filter(
+            (row) =>
+              row.source &&
+              row.target &&
+              validNames.has(row.source.trim()) &&
+              validNames.has(row.target.trim()) &&
+              row.source.trim() !== row.target.trim()
+          )
+          .map((row) => ({
+            source: row.source.trim(),
+            target: row.target.trim(),
+            type: (row.type || "關聯").trim(),
+            quote: (row.quote || "").trim(),
+            chapter: (row.chapter || "").trim()
+          }));
+
+        document.getElementById("loadingOverlay").style.display = "none";
+        renderLegendAndSelect();
+        renderGraph();
+      } catch (err) {
+        document.getElementById("loadingOverlay").textContent =
+          "讀取試算表失敗，請確認網路連線或 CSV 發布狀態。";
+      }
+    }
+
+    function renderLegendAndSelect() {
+      const legendBar = document.getElementById("legendBar");
+      const factionSelect = document.getElementById("factionSelect");
+
+      const guide = legendBar.querySelector(".direction-guide");
+      legendBar.innerHTML = "";
+      factionSelect.innerHTML = '<option value="ALL">全部陣營</option>';
+
+      FACTIONS.forEach((f) => {
+        const count = allCharacters.filter((c) => c.faction === f.name).length;
+        const item = document.createElement("span");
+        item.className = "legend-item";
+        item.innerHTML = `<span class="legend-dot" style="background:${f.color};border-color:${f.stroke};"></span>${f.name} (${count})`;
+        legendBar.appendChild(item);
+
+        const opt = document.createElement("option");
+        opt.value = f.name;
+        opt.textContent = `${f.name} (${count})`;
+        factionSelect.appendChild(opt);
+      });
+
+      legendBar.appendChild(guide);
+    }
+
+    function getVisibleCharacters() {
+      let list =
+        selectedFaction === "ALL"
+          ? [...allCharacters]
+          : allCharacters.filter((c) => c.faction === selectedFaction);
+
+      const orderMap = new Map(FACTIONS.map((f, idx) => [f.name, idx]));
+      list.sort((a, b) => (orderMap.get(a.faction) ?? 99) - (orderMap.get(b.faction) ?? 99));
+      return list;
+    }
+
+    function renderGraph() {
+      const svg = document.getElementById("networkSvg");
+      const svgNS = "http://www.w3.org/2000/svg";
+      svg.innerHTML = "";
+
+      const visibleChars = getVisibleCharacters();
+      const visibleSet = new Set(visibleChars.map((c) => c.name));
+
+      if (centerCharName && !visibleSet.has(centerCharName)) {
+        centerCharName = null;
+        targetCharName = null;
+      }
+      if (targetCharName && !visibleSet.has(targetCharName)) {
+        targetCharName = null;
+      }
+
+      const defs = document.createElementNS(svgNS, "defs");
+      defs.innerHTML = `
+        <marker id="arrow-out" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#0969da"></path>
+        </marker>
+        <marker id="arrow-active" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#cf222e"></path>
+        </marker>
+        <marker id="arrow-dim" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+          <path d="M 0 2 L 7 5 L 0 8 z" fill="#94a3b8"></path>
+        </marker>
+      `;
+      svg.appendChild(defs);
+
+      const bgRect = document.createElementNS(svgNS, "rect");
+      bgRect.setAttribute("width", "400");
+      bgRect.setAttribute("height", "400");
+      bgRect.setAttribute("fill", "transparent");
+      bgRect.addEventListener("click", () => {
+        centerCharName = null;
+        targetCharName = null;
+        renderGraph();
+        renderDetailPanel();
+      });
+      svg.appendChild(bgRect);
+
+      const cx = 200;
+      const cy = 200;
+      const ringRadius = 142;
+
+      const ringChars = centerCharName
+        ? visibleChars.filter((c) => c.name !== centerCharName)
+        : visibleChars;
+
+      const posMap = new Map();
+      if (centerCharName) {
+        posMap.set(centerCharName, { x: cx, y: cy, isCenter: true });
+      }
+
+      ringChars.forEach((c, idx) => {
+        const angle = (idx / Math.max(ringChars.length, 1)) * Math.PI * 2 - Math.PI / 2;
+        posMap.set(c.name, {
+          x: cx + ringRadius * Math.cos(angle),
+          y: cy + ringRadius * Math.sin(angle),
+          angle,
+          isCenter: false
+        });
+      });
+
+      const visibleRels = allRelations.filter(
+        (r) => visibleSet.has(r.source) && visibleSet.has(r.target)
+      );
+
+      const pairKey = (a, b) => `${a}|||${b}`;
+      const relSet = new Set(visibleRels.map((r) => pairKey(r.source, r.target)));
+
+      const connectedToCenter = new Set();
+      if (centerCharName) {
+        visibleRels.forEach((r) => {
+          if (r.source === centerCharName) connectedToCenter.add(r.target);
+          if (r.target === centerCharName) connectedToCenter.add(r.source);
+        });
+      }
+
+      const linksLayer = document.createElementNS(svgNS, "g");
+      const labelsLayer = document.createElementNS(svgNS, "g");
+      const nodesLayer = document.createElementNS(svgNS, "g");
+
+      const drawnPairs = new Set();
+      visibleRels.forEach((rel) => {
+        const p1 = posMap.get(rel.source);
+        const p2 = posMap.get(rel.target);
+        if (!p1 || !p2) return;
+
+        const isBidirectional = relSet.has(pairKey(rel.target, rel.source));
+        const sortedPair = [rel.source, rel.target].sort().join("<>");
+
+        let isHighlighted = false;
+        if (centerCharName && targetCharName) {
+          isHighlighted =
+            (rel.source === centerCharName && rel.target === targetCharName) ||
+            (rel.source === targetCharName && rel.target === centerCharName);
+        } else if (centerCharName) {
+          isHighlighted = rel.source === centerCharName || rel.target === centerCharName;
+        }
+
+        if (isBidirectional && drawnPairs.has(sortedPair) && !targetCharName) {
+          return;
+        }
+        drawnPairs.add(sortedPair);
+
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const rStart = p1.isCenter ? 21 : 11;
+        const rEnd = p2.isCenter ? 21 : 11;
+
+        const x1 = p1.x + (dx / dist) * rStart;
+        const y1 = p1.y + (dy / dist) * rStart;
+        const x2 = p2.x - (dx / dist) * rEnd;
+        const y2 = p2.y - (dy / dist) * rEnd;
+
+        const line = document.createElementNS(svgNS, "line");
+        line.setAttribute("x1", x1);
+        line.setAttribute("y1", y1);
+        line.setAttribute("x2", x2);
+        line.setAttribute("y2", y2);
+
+        if (isHighlighted) {
+          line.setAttribute("stroke", isBidirectional ? "#cf222e" : "#0969da");
+          line.setAttribute("stroke-width", "1.35");
+          line.setAttribute("stroke-opacity", "0.95");
+          if (isBidirectional) {
+            line.setAttribute("stroke-dasharray", "3.5, 2.5");
+            line.setAttribute("marker-start", "url(#arrow-active)");
+            line.setAttribute("marker-end", "url(#arrow-active)");
+          } else {
+            line.setAttribute("marker-end", "url(#arrow-out)");
+          }
+
+          if (centerCharName && targetCharName) {
+            const midX = (x1 + x2) / 2;
+            const midY = (y1 + y2) / 2;
+            const forwardRel = visibleRels.find(
+              (r) => r.source === centerCharName && r.target === targetCharName
+            );
+            const backwardRel = visibleRels.find(
+              (r) => r.source === targetCharName && r.target === centerCharName
+            );
+            const labelText =
+              forwardRel && backwardRel && forwardRel.type !== backwardRel.type
+                ? `${forwardRel.type} / ${backwardRel.type}`
+                : (forwardRel || backwardRel).type;
+
+            const boxWidth = Math.max(48, labelText.length * 13 + 16);
+            const badgeRect = document.createElementNS(svgNS, "rect");
+            badgeRect.setAttribute("x", midX - boxWidth / 2);
+            badgeRect.setAttribute("y", midY - 11);
+            badgeRect.setAttribute("width", boxWidth);
+            badgeRect.setAttribute("height", 22);
+            badgeRect.setAttribute("rx", 6);
+            badgeRect.setAttribute("fill", "#ffffff");
+            badgeRect.setAttribute("stroke", "#cf222e");
+            badgeRect.setAttribute("stroke-width", "1.2");
+
+            const badgeText = document.createElementNS(svgNS, "text");
+            badgeText.setAttribute("x", midX);
+            badgeText.setAttribute("y", midY + 4);
+            badgeText.setAttribute("text-anchor", "middle");
+            badgeText.setAttribute("font-size", "11");
+            badgeText.setAttribute("font-weight", "700");
+            badgeText.setAttribute("fill", "#1f2328");
+            badgeText.textContent = labelText;
+
+            labelsLayer.appendChild(badgeRect);
+            labelsLayer.appendChild(badgeText);
+          }
+        } else {
+          line.setAttribute("stroke", "#94a3b8");
+          line.setAttribute("stroke-width", "0.55");
+          line.setAttribute("stroke-opacity", centerCharName ? "0.1" : "0.24");
+          if (!centerCharName) {
+            line.setAttribute("marker-end", "url(#arrow-dim)");
+          }
+        }
+
+        linksLayer.appendChild(line);
+      });
+
+      visibleChars.forEach((char) => {
+        const pos = posMap.get(char.name);
+        if (!pos) return;
+
+        const style = getFactionStyle(char.faction);
+        const radius = pos.isCenter ? 18 : 8.5;
+
+        let isDimmed = false;
+        if (centerCharName && targetCharName) {
+          isDimmed = char.name !== centerCharName && char.name !== targetCharName;
+        } else if (centerCharName) {
+          isDimmed = char.name !== centerCharName && !connectedToCenter.has(char.name);
+        }
+
+        const g = document.createElementNS(svgNS, "g");
+        g.setAttribute("class", "node-group");
+        g.style.opacity = isDimmed ? "0.28" : "1";
+
+        const clipId = `clip-${char.name.replace(/\s+/g, "_")}`;
+        const clipPath = document.createElementNS(svgNS, "clipPath");
+        clipPath.setAttribute("id", clipId);
+        const clipCircle = document.createElementNS(svgNS, "circle");
+        clipCircle.setAttribute("cx", pos.x);
+        clipCircle.setAttribute("cy", pos.y);
+        clipCircle.setAttribute("r", radius);
+        clipPath.appendChild(clipCircle);
+        defs.appendChild(clipPath);
+
+        const circle = document.createElementNS(svgNS, "circle");
+        circle.setAttribute("cx", pos.x);
+        circle.setAttribute("cy", pos.y);
+        circle.setAttribute("r", radius);
+        circle.setAttribute("fill", style.color);
+        circle.setAttribute("stroke", pos.isCenter ? "#1f2328" : style.stroke);
+        circle.setAttribute("stroke-width", pos.isCenter ? "2.2" : "1.2");
+        g.appendChild(circle);
+
+        if (char.avatar) {
+          const img = document.createElementNS(svgNS, "image");
+          img.setAttribute("href", char.avatar);
+          img.setAttribute("x", pos.x - radius);
+          img.setAttribute("y", pos.y - radius);
+          img.setAttribute("width", radius * 2);
+          img.setAttribute("height", radius * 2);
+          img.setAttribute("preserveAspectRatio", "xMidYMid slice");
+          img.setAttribute("clip-path", `url(#${clipId})`);
+          img.addEventListener("error", () => {
+            img.style.display = "none";
+          });
+          g.appendChild(img);
+
+          const ringBorder = document.createElementNS(svgNS, "circle");
+          ringBorder.setAttribute("cx", pos.x);
+          ringBorder.setAttribute("cy", pos.y);
+          ringBorder.setAttribute("r", radius);
+          ringBorder.setAttribute("fill", "none");
+          ringBorder.setAttribute("stroke", pos.isCenter ? "#1f2328" : style.stroke);
+          ringBorder.setAttribute("stroke-width", pos.isCenter ? "2" : "1.2");
+          g.appendChild(ringBorder);
+        }
+
+        const text = document.createElementNS(svgNS, "text");
+        text.setAttribute(
+          "class",
+          `node-label ${pos.isCenter ? "center-label" : ""} ${isDimmed ? "dimmed" : ""}`
+        );
+
+        if (pos.isCenter) {
+          text.setAttribute("x", pos.x);
+          text.setAttribute("y", pos.y + radius + 16);
+          text.setAttribute("text-anchor", "middle");
+        } else {
+          const labelDist = ringRadius + 16;
+          const lx = cx + labelDist * Math.cos(pos.angle);
+          const ly = cy + labelDist * Math.sin(pos.angle);
+          text.setAttribute("x", lx);
+          text.setAttribute("y", ly + 4);
+
+          const cosVal = Math.cos(pos.angle);
+          if (cosVal > 0.25) {
+            text.setAttribute("text-anchor", "start");
+          } else if (cosVal < -0.25) {
+            text.setAttribute("text-anchor", "end");
+          } else {
+            text.setAttribute("text-anchor", "middle");
+          }
+        }
+        text.textContent = char.name;
+        g.appendChild(text);
+
+        g.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (!centerCharName) {
+            centerCharName = char.name;
+            targetCharName = null;
+          } else if (centerCharName === char.name) {
+            centerCharName = null;
+            targetCharName = null;
+          } else if (targetCharName === char.name) {
+            centerCharName = char.name;
+            targetCharName = null;
+          } else {
+            targetCharName = char.name;
+          }
+          renderGraph();
+          renderDetailPanel();
+        });
+
+        nodesLayer.appendChild(g);
+      });
+
+      svg.appendChild(linksLayer);
+      svg.appendChild(nodesLayer);
+      svg.appendChild(labelsLayer);
+    }
+
+    function renderDetailPanel() {
+      const panel = document.getElementById("detailPanel");
+      if (!centerCharName) {
+        panel.innerHTML =
+          '<div class="empty-hint">點擊圓環上的任一角色，可移至正中央查看關係網；再點另一位角色可檢視兩人專屬關係。</div>';
+        return;
+      }
+
+      const centerChar = allCharacters.find((c) => c.name === centerCharName);
+      if (!centerChar) return;
+
+      const style = getFactionStyle(centerChar.faction);
+
+      if (targetCharName) {
+        const targetChar = allCharacters.find((c) => c.name === targetCharName);
+        const pairRels = allRelations.filter(
+          (r) =>
+            (r.source === centerCharName && r.target === targetCharName) ||
+            (r.source === targetCharName && r.target === centerCharName)
+        );
+
+        let cardsHtml = "";
+        if (pairRels.length === 0) {
+          cardsHtml = `<div class="empty-hint">${centerCharName} 與 ${targetCharName} 之間暫無直接關係紀錄</div>`;
+        } else {
+          cardsHtml = pairRels
+            .map(
+              (r) => `
+                <div class="rel-card">
+                  <div class="rel-card-top">
+                    <span>${r.source} → ${r.target}</span>
+                    <span class="rel-type-tag">${r.type}</span>
+                    ${r.chapter ? `<span class="rel-chapter">${r.chapter}</span>` : ""}
+                  </div>
+                  <div class="rel-quote">${r.quote || "暫無台詞紀錄"}</div>
+                </div>
+              `
+            )
+            .join("");
+        }
+
+        panel.innerHTML = `
+          <div class="detail-header">
+            <div class="detail-title">
+              <span>${centerChar.name} ⇄ ${targetChar ? targetChar.name : targetCharName}</span>
+            </div>
+            <span class="rel-count">關聯數：${pairRels.length}</span>
+          </div>
+          <div class="rel-list">${cardsHtml}</div>
+        `;
+        return;
+      }
+
+      const charRels = allRelations.filter(
+        (r) => r.source === centerCharName || r.target === centerCharName
+      );
+
+      let cardsHtml = "";
+      if (charRels.length === 0) {
+        cardsHtml = '<div class="empty-hint">目前尚無關係連線紀錄</div>';
+      } else {
+        cardsHtml = charRels
+          .map(
+            (r) => `
+              <div class="rel-card">
+                <div class="rel-card-top">
+                  <span>${r.source} → ${r.target}</span>
+                  <span class="rel-type-tag">${r.type}</span>
+                  ${r.chapter ? `<span class="rel-chapter">${r.chapter}</span>` : ""}
+                </div>
+                <div class="rel-quote">${r.quote || "暫無台詞紀錄"}</div>
+              </div>
+            `
+          )
+          .join("");
+      }
+
+      panel.innerHTML = `
+        <div class="detail-header">
+          <div class="detail-title">
+            <span>${centerChar.name}</span>
+            <span class="faction-badge" style="background:${style.color};color:${style.textColor};border-color:${style.stroke};">
+              ${centerChar.faction}
+            </span>
+          </div>
+          <span class="rel-count">關聯數：${charRels.length}</span>
+        </div>
+        ${centerChar.intro ? `<div class="detail-intro">${centerChar.intro}</div>` : ""}
+        <div class="rel-list">${cardsHtml}</div>
+      `;
+    }
+
+    const searchInput = document.getElementById("searchInput");
+    const searchPills = document.getElementById("searchPills");
+
+    searchInput.addEventListener("input", () => {
+      const keyword = searchInput.value.trim().toLowerCase();
+      searchPills.innerHTML = "";
+      if (!keyword) return;
+
+      const matches = allCharacters.filter((c) => c.name.toLowerCase().includes(keyword));
+      matches.slice(0, 12).forEach((c) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "search-pill";
+        btn.textContent = c.name;
+        btn.addEventListener("click", () => {
+          if (selectedFaction !== "ALL" && c.faction !== selectedFaction) {
+            selectedFaction = "ALL";
+            document.getElementById("factionSelect").value = "ALL";
+          }
+          centerCharName = c.name;
+          targetCharName = null;
+          renderGraph();
+          renderDetailPanel();
+          document.getElementById("graphWrapper").scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+        searchPills.appendChild(btn);
+      });
+    });
+
+    document.getElementById("factionSelect").addEventListener("change", (e) => {
+      selectedFaction = e.target.value;
+      centerCharName = null;
+      targetCharName = null;
+      renderGraph();
+      renderDetailPanel();
+    });
+
+    initData();
+  </script>
+</body>
+</html>
